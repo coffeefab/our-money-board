@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background: #F5EFE6;
+    color: #1F1B16;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: #F5EFE6;
+    color: #1F1B16;
+    font-family: 'Inter Tight', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+  }
+  h1, h2, h3, h4 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-feature-settings: 'ss01' 1, 'ss02' 1;
+    letter-spacing: -0.01em;
+  }
+  button { font-family: inherit; }
+  input, select, textarea { font-family: inherit; }
+  /* iOS tap highlight off */
+  * { -webkit-tap-highlight-color: transparent; }
+}
+
+@layer components {
+  .number { font-family: 'Fraunces', Georgia, serif; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .label-eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-size: 11px; font-weight: 600; color: #6B5F52; }
+  .safe-area-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
+  .safe-area-top { padding-top: calc(env(safe-area-inset-top) + 0.5rem); }
+  .hairline-t { border-top: 1px solid #D9CFC0; }
+  .hairline-b { border-bottom: 1px solid #D9CFC0; }
+}
+
+/* Custom scrollbar — minimal */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: #D9CFC0; border-radius: 3px; }

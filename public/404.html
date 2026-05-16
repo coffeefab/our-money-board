@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="refresh" content="0; url=./" />
+    <title>Our Money Board</title>
+  </head>
+  <body>
+    <script>
+      var path = location.pathname.replace(/.*\/our-money-board/, '/our-money-board') || '/our-money-board/'
+      location.replace('/our-money-board/#' + path.replace('/our-money-board', '') + location.search)
+    </script>
+  </body>
+</html>
