@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
+import { IS_DEMO } from '../lib/demoMode.js'
+import { demoStore } from '../lib/demoStore.js'
 
 export function useCategories(householdId) {
   const qc = useQueryClient()
@@ -8,6 +10,8 @@ export function useCategories(householdId) {
     queryKey: ['categories', householdId],
     enabled: !!householdId,
     queryFn: async () => {
+      if (IS_DEMO) return demoStore.getCategories()
+
       const { data, error } = await supabase
         .from('categories')
         .select('*')
@@ -20,6 +24,10 @@ export function useCategories(householdId) {
 
   const updateLimit = useMutation({
     mutationFn: async ({ id, monthly_limit }) => {
+      if (IS_DEMO) {
+        demoStore.updateLimit({ id, monthly_limit })
+        return
+      }
       const { error } = await supabase
         .from('categories')
         .update({ monthly_limit })

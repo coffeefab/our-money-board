@@ -1,7 +1,9 @@
 import { useState, useMemo } from 'react'
 import Card from '../components/ui/Card.jsx'
+import Button from '../components/ui/Button.jsx'
 import BillRow from '../components/BillRow.jsx'
 import MarkPaidSheet from '../components/MarkPaidSheet.jsx'
+import EditBillSheet from '../components/EditBillSheet.jsx'
 import { useHousehold } from '../hooks/useHousehold.js'
 import { useBills } from '../hooks/useBills.js'
 import { money } from '../lib/format.js'
@@ -17,9 +19,17 @@ const FILTERS = [
 
 export default function Bills() {
   const { householdId } = useHousehold()
-  const { bills, markPaid, markUnpaid } = useBills(householdId)
+  const {
+    bills,
+    markPaid,
+    markUnpaid,
+    createOneOff,
+    createTemplate
+  } = useBills(householdId)
+
   const [filter, setFilter] = useState('all')
   const [selected, setSelected] = useState(null)
+  const [adding, setAdding] = useState(false)
 
   const filtered = useMemo(() => {
     return bills.filter(b => {
@@ -36,13 +46,20 @@ export default function Bills() {
   const monthLabel = format(new Date(`${monthKey()}-01`), 'MMMM yyyy')
 
   return (
-    <div className="space-y-4 pt-2">
+    <div className="space-y-3 pt-1">
       <Card>
-        <div className="label-eyebrow">{monthLabel}</div>
-        <h2 className="text-2xl mt-1">Bills</h2>
-        <div className="mt-4 flex items-baseline gap-3">
-          <div className="number text-3xl">{money(paid)}</div>
-          <div className="text-ink-soft text-sm">of {money(total)} paid</div>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="label-eyebrow">{monthLabel}</div>
+            <h2 className="text-xl mt-0.5">Bills</h2>
+            <div className="mt-2 flex items-baseline gap-2">
+              <div className="number text-2xl">{money(paid)}</div>
+              <div className="text-ink-soft text-xs">of {money(total)} paid</div>
+            </div>
+          </div>
+          <Button size="sm" onClick={() => setAdding(true)}>
+            + Add
+          </Button>
         </div>
       </Card>
 
@@ -78,6 +95,14 @@ export default function Bills() {
         onClose={() => setSelected(null)}
         onMarkPaid={p => markPaid.mutateAsync(p)}
         onMarkUnpaid={id => markUnpaid.mutateAsync(id)}
+      />
+
+      <EditBillSheet
+        open={adding}
+        onClose={() => setAdding(false)}
+        template={null}
+        onCreateTemplate={p => createTemplate.mutateAsync(p)}
+        onCreateOneOff={p => createOneOff.mutateAsync(p)}
       />
     </div>
   )

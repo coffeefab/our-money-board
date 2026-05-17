@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
+import { IS_DEMO } from '../lib/demoMode.js'
+import { demoStore } from '../lib/demoStore.js'
 
 export function useAlertDismissals(householdId) {
   const qc = useQueryClient()
@@ -8,6 +10,8 @@ export function useAlertDismissals(householdId) {
     queryKey: ['alert_dismissals', householdId],
     enabled: !!householdId,
     queryFn: async () => {
+      if (IS_DEMO) return demoStore.getDismissals()
+
       const { data, error } = await supabase
         .from('alert_dismissals')
         .select('alert_key')
@@ -19,6 +23,10 @@ export function useAlertDismissals(householdId) {
 
   const dismiss = useMutation({
     mutationFn: async alertKey => {
+      if (IS_DEMO) {
+        demoStore.dismiss(alertKey)
+        return
+      }
       const { error } = await supabase
         .from('alert_dismissals')
         .upsert(
@@ -28,7 +36,6 @@ export function useAlertDismissals(householdId) {
       if (error) throw error
     },
     onMutate: async alertKey => {
-      // optimistic: add to the set immediately
       const prev = qc.getQueryData(['alert_dismissals', householdId])
       const next = new Set(prev || [])
       next.add(alertKey)

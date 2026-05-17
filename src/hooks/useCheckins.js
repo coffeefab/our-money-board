@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
 import { weekKey } from '../lib/dates.js'
+import { IS_DEMO } from '../lib/demoMode.js'
+import { demoStore } from '../lib/demoStore.js'
 
 export function useCheckins(householdId) {
   const qc = useQueryClient()
@@ -10,6 +12,8 @@ export function useCheckins(householdId) {
     queryKey: ['checkin', householdId, wKey],
     enabled: !!householdId,
     queryFn: async () => {
+      if (IS_DEMO) return demoStore.getCheckin(wKey)
+
       const { data, error } = await supabase
         .from('checkins')
         .select('*')
@@ -23,6 +27,10 @@ export function useCheckins(householdId) {
 
   const saveCheckin = useMutation({
     mutationFn: async ({ answers, notes, completed_by }) => {
+      if (IS_DEMO) {
+        demoStore.saveCheckin({ week_key: wKey, answers, notes, completed_by })
+        return
+      }
       const { error } = await supabase.from('checkins').upsert(
         {
           household_id: householdId,

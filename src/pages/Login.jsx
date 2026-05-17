@@ -3,6 +3,7 @@ import { useNavigate, Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
 import Button from '../components/ui/Button.jsx'
 import Input from '../components/ui/Input.jsx'
+import { IS_DEMO } from '../lib/demoMode.js'
 
 export default function Login() {
   const { user, signIn, loading } = useAuth()
@@ -15,6 +16,10 @@ export default function Login() {
   useEffect(() => {
     if (!loading && user) navigate('/', { replace: true })
   }, [user, loading, navigate])
+
+  useEffect(() => {
+    if (IS_DEMO) navigate('/', { replace: true })
+  }, [navigate])
 
   if (user) return <Navigate to="/" replace />
 

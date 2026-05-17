@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
 import { monthBounds } from '../lib/dates.js'
+import { IS_DEMO } from '../lib/demoMode.js'
+import { demoStore } from '../lib/demoStore.js'
 
 export function useExpenses(householdId, opts = {}) {
   const qc = useQueryClient()
@@ -10,6 +12,8 @@ export function useExpenses(householdId, opts = {}) {
     queryKey: ['expenses', householdId, start.toISOString(), end.toISOString()],
     enabled: !!householdId,
     queryFn: async () => {
+      if (IS_DEMO) return demoStore.getExpenses({ start, end })
+
       const { data, error } = await supabase
         .from('expenses')
         .select('*, entered_by_member:members!expenses_entered_by_fkey ( display_name )')
@@ -28,8 +32,16 @@ export function useExpenses(householdId, opts = {}) {
     return acc
   }, {})
 
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ['expenses', householdId] })
+    qc.invalidateQueries({ queryKey: ['alerts'] })
+  }
+
   const addExpense = useMutation({
     mutationFn: async ({ amount, category, note, occurred_at, entered_by }) => {
+      if (IS_DEMO) {
+        return demoStore.addExpense({ amount, category, note, occurred_at, entered_by })
+      }
       const { data, error } = await supabase
         .from('expenses')
         .insert({
@@ -45,20 +57,19 @@ export function useExpenses(householdId, opts = {}) {
       if (error) throw error
       return data
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['expenses', householdId] })
-      qc.invalidateQueries({ queryKey: ['alerts'] })
-    }
+    onSuccess: invalidate
   })
 
   const deleteExpense = useMutation({
     mutationFn: async id => {
+      if (IS_DEMO) {
+        demoStore.deleteExpense(id)
+        return
+      }
       const { error } = await supabase.from('expenses').delete().eq('id', id)
       if (error) throw error
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['expenses', householdId] })
-    }
+    onSuccess: invalidate
   })
 
   return { expenses, byCategory, loading: query.isLoading, addExpense, deleteExpense }

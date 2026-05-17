@@ -2,17 +2,24 @@ import { useState, useEffect } from 'react'
 import Card from '../components/ui/Card.jsx'
 import Button from '../components/ui/Button.jsx'
 import Input from '../components/ui/Input.jsx'
+import EditBillSheet from '../components/EditBillSheet.jsx'
 import { useHousehold } from '../hooks/useHousehold.js'
 import { useCategories } from '../hooks/useCategories.js'
 import { useAuth } from '../hooks/useAuth.js'
+import { useBills } from '../hooks/useBills.js'
+import { useBillTemplates } from '../hooks/useBillTemplates.js'
 import { supabase } from '../lib/supabase.js'
-import { money } from '../lib/format.js'
+import { money, ordinal } from '../lib/format.js'
 import { useQueryClient } from '@tanstack/react-query'
+import { IS_DEMO } from '../lib/demoMode.js'
+import { demoStore } from '../lib/demoStore.js'
 
 export default function Settings() {
   const qc = useQueryClient()
   const { householdId, household } = useHousehold()
   const { categories, updateLimit } = useCategories(householdId)
+  const { createTemplate, updateTemplate, deleteTemplate } = useBills(householdId)
+  const { data: templates = [] } = useBillTemplates(householdId)
   const { signOut } = useAuth()
 
   const [householdName, setHouseholdName] = useState('')
@@ -21,6 +28,8 @@ export default function Settings() {
   const [limits, setLimits] = useState({})
   const [savingIncome, setSavingIncome] = useState(false)
   const [savedFlash, setSavedFlash] = useState(null)
+  const [editingTemplate, setEditingTemplate] = useState(null)
+  const [addingTemplate, setAddingTemplate] = useState(false)
 
   useEffect(() => {
     if (household) {
@@ -37,17 +46,19 @@ export default function Settings() {
   const saveIncome = async () => {
     setSavingIncome(true)
     try {
-      const { error } = await supabase
-        .from('households')
-        .update({
-          name: householdName,
-          income: {
-            rental: parseFloat(rentalIncome) || 0,
-            erika: parseFloat(erikaIncome) || 0
-          }
-        })
-        .eq('id', householdId)
-      if (error) throw error
+      const income = {
+        rental: parseFloat(rentalIncome) || 0,
+        erika: parseFloat(erikaIncome) || 0
+      }
+      if (IS_DEMO) {
+        demoStore.updateHousehold({ name: householdName, income })
+      } else {
+        const { error } = await supabase
+          .from('households')
+          .update({ name: householdName, income })
+          .eq('id', householdId)
+        if (error) throw error
+      }
       qc.invalidateQueries({ queryKey: ['household'] })
       setSavedFlash('income')
       setTimeout(() => setSavedFlash(null), 1500)
@@ -127,6 +138,46 @@ export default function Settings() {
         <div className="text-xs text-ink-soft mt-3">Limits save when you tab away.</div>
       </Card>
 
+      <Card>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-lg">Recurring bills</h3>
+          <Button size="sm" variant="secondary" onClick={() => setAddingTemplate(true)}>
+            + Add
+          </Button>
+        </div>
+        {templates.length === 0 ? (
+          <div className="text-sm text-ink-soft py-2">
+            No recurring bills yet. Add one and it'll show up every month automatically.
+          </div>
+        ) : (
+          <div className="divide-y divide-hairline -mx-1">
+            {templates
+              .slice()
+              .sort((a, b) => a.due_day - b.due_day)
+              .map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => setEditingTemplate(t)}
+                  className="w-full text-left px-1 py-3 flex items-center gap-3 hover:bg-paper-soft rounded-lg transition-colors"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[15px] text-ink truncate">{t.name}</div>
+                    <div className="text-xs text-ink-soft mt-0.5">
+                      Due {ordinal(t.due_day)}
+                      {t.autopay && ' · autopay'}
+                      {t.default_paid_by && ` · ${t.default_paid_by}`}
+                    </div>
+                  </div>
+                  <div className="number text-base text-ink shrink-0">{money(t.amount)}</div>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-ink-faint">
+                    <polyline points="9 6 15 12 9 18" />
+                  </svg>
+                </button>
+              ))}
+          </div>
+        )}
+      </Card>
+
       <Card tone="soft">
         <h3 className="text-lg mb-2">Sign out</h3>
         <p className="text-sm text-ink-soft mb-3">
@@ -136,6 +187,23 @@ export default function Settings() {
           Sign out
         </Button>
       </Card>
+
+      <EditBillSheet
+        open={addingTemplate}
+        onClose={() => setAddingTemplate(false)}
+        template={null}
+        defaultRecurring={true}
+        onCreateTemplate={p => createTemplate.mutateAsync(p)}
+        onCreateOneOff={() => Promise.resolve()}
+      />
+
+      <EditBillSheet
+        open={!!editingTemplate}
+        onClose={() => setEditingTemplate(null)}
+        template={editingTemplate}
+        onUpdateTemplate={p => updateTemplate.mutateAsync(p)}
+        onDeleteTemplate={id => deleteTemplate.mutateAsync(id)}
+      />
     </div>
   )
 }

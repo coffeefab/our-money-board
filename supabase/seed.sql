@@ -1,42 +1,34 @@
 -- Our Money Board — seed data for the Espinoza household.
--- Prereqs (done manually in Supabase Studio before running this):
---   1. Run schema.sql.
---   2. Create two auth users (Authentication → Users → Add user):
---        - erika@example.com    (use a real email you control)
---        - fernando@example.com
---      Copy each user's UUID.
---   3. Replace ERIKA_USER_ID and FERNANDO_USER_ID below.
---
--- Then run this whole file in the SQL editor.
-
--- ── REPLACE THESE TWO LINES BEFORE RUNNING ───────────────────────
-\set erika_user_id 'ERIKA_USER_ID'
-\set fernando_user_id 'FERNANDO_USER_ID'
--- ─────────────────────────────────────────────────────────────────
+-- This file already has the real auth user UUIDs filled in.
+-- Paste this entire file into the Supabase SQL editor and Run.
 
 do $$
 declare
   hh_id uuid;
   erika_member uuid;
   fernando_member uuid;
-  cat_eating_out uuid;
-  cat_groceries uuid;
-  cat_coffee uuid;
-  cat_gas uuid;
+  erika_uid uuid := 'f3c58534-5ddc-4669-9944-180836b0441c';
+  fernando_uid uuid := '7ab7d83c-b031-4f6f-a767-5da83aee6bc6';
   v_now timestamptz := now();
 begin
+  -- Skip if a household already exists for these members (idempotent).
+  if exists (select 1 from members where user_id in (erika_uid, fernando_uid)) then
+    raise notice 'Seed already applied for one or both users; skipping.';
+    return;
+  end if;
+
   -- household
   insert into households (name, income)
   values ('Espinoza', '{"rental": 4500, "erika": 5800}'::jsonb)
   returning id into hh_id;
 
-  -- members (replace the user_id strings with real UUIDs first)
+  -- members
   insert into members (household_id, user_id, display_name)
-  values (hh_id, :'erika_user_id'::uuid, 'Erika')
+  values (hh_id, erika_uid, 'Erika')
   returning id into erika_member;
 
   insert into members (household_id, user_id, display_name)
-  values (hh_id, :'fernando_user_id'::uuid, 'Fernando')
+  values (hh_id, fernando_uid, 'Fernando')
   returning id into fernando_member;
 
   -- categories
@@ -49,11 +41,6 @@ begin
     (hh_id, 'baby_family', 'Baby & family',  200, 6),
     (hh_id, 'church',      'Church',         200, 7),
     (hh_id, 'misc',        'Misc',           100, 8);
-
-  select id into cat_eating_out from categories where household_id = hh_id and key = 'eating_out';
-  select id into cat_groceries  from categories where household_id = hh_id and key = 'groceries';
-  select id into cat_coffee     from categories where household_id = hh_id and key = 'coffee';
-  select id into cat_gas        from categories where household_id = hh_id and key = 'gas';
 
   -- bill templates
   insert into bill_templates (household_id, name, amount, category, due_day, autopay, default_paid_by, default_paid_from) values

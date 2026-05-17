@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase.js'
+import { IS_DEMO } from '../lib/demoMode.js'
+import { demoStore } from '../lib/demoStore.js'
 
 export function useSavings(householdId) {
   const qc = useQueryClient()
@@ -8,6 +10,8 @@ export function useSavings(householdId) {
     queryKey: ['savings_goals', householdId],
     enabled: !!householdId,
     queryFn: async () => {
+      if (IS_DEMO) return demoStore.getGoals()
+
       const { data, error } = await supabase
         .from('savings_goals')
         .select('*')
@@ -22,6 +26,8 @@ export function useSavings(householdId) {
     queryKey: ['savings_snapshot', householdId],
     enabled: !!householdId,
     queryFn: async () => {
+      if (IS_DEMO) return demoStore.getLatestSnapshot()
+
       const { data, error } = await supabase
         .from('savings_snapshots')
         .select('*')
@@ -36,6 +42,10 @@ export function useSavings(householdId) {
 
   const recordSnapshot = useMutation({
     mutationFn: async ({ total_balance, note, recorded_by }) => {
+      if (IS_DEMO) {
+        demoStore.recordSnapshot({ total_balance, note, recorded_by })
+        return
+      }
       const { error } = await supabase.from('savings_snapshots').insert({
         household_id: householdId,
         total_balance,
@@ -53,6 +63,10 @@ export function useSavings(householdId) {
 
   const updateGoal = useMutation({
     mutationFn: async ({ id, ...patch }) => {
+      if (IS_DEMO) {
+        demoStore.updateGoal({ id, ...patch })
+        return
+      }
       const { error } = await supabase.from('savings_goals').update(patch).eq('id', id)
       if (error) throw error
     },
